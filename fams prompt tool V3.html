@@ -1,0 +1,2124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>fams.ai Prompt Helper — Character + Scenario Wizard</title>
+  <style>
+    :root{
+      --bg:#0b0c10; --card:#14161d; --text:#e9edf1; --muted:#9aa4b2; --line:#232633;
+      --btn:#2d6cdf; --btn2:#2a2f3b; --good:#86efac; --warn:#fbbf24; --chip:#0f1117;
+    }
+    body{margin:0;font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial;background:var(--bg);color:var(--text);}
+    .wrap{max-width:1280px;margin:0 auto;padding:18px;}
+    h1{margin:0 0 8px;font-size:20px;}
+    .sub{margin:0 0 14px;color:var(--muted);line-height:1.4}
+    .badge{display:inline-block;font-size:11px;color:var(--warn);border:1px solid #854d0e;background:#1a1408;padding:4px 8px;border-radius:999px;margin-left:8px}
+
+    .topbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:10px 0 14px}
+    .topbar .left,.topbar .right{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+
+    .btn{border:0;border-radius:10px;padding:10px 12px;cursor:pointer;background:var(--btn);color:#fff;font-weight:750}
+    .btn.secondary{background:var(--btn2);border:1px solid var(--line);color:var(--text);font-weight:650}
+    .btn.small{padding:8px 10px;font-size:12px;border-radius:10px}
+    .toast{color:var(--good);font-size:13px;opacity:0;transition:opacity .2s}
+    .toast.show{opacity:1}
+
+    .grid{display:grid;grid-template-columns:1.1fr .9fr;gap:14px}
+    @media (max-width: 980px){.grid{grid-template-columns:1fr}}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+    .card h2{margin:0;font-size:14px;letter-spacing:.2px}
+    .hint{color:var(--muted);font-size:12px;line-height:1.35;margin-top:8px}
+    .hr{border-top:1px solid var(--line);margin:14px 0}
+
+    label{display:block;font-size:12px;color:var(--muted);margin:0 0 6px}
+    input[type="text"], select, textarea{
+      width:100%; box-sizing:border-box;
+      background:#0f1117; color:var(--text);
+      border:1px solid var(--line); border-radius:10px;
+      padding:10px 10px; outline:none;
+    }
+    textarea{resize:vertical; min-height:120px; line-height:1.4}
+    textarea.out{min-height:160px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace}
+
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .split{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    @media (max-width: 760px){.split{grid-template-columns:1fr}}
+
+    .stepper{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:10px 0 12px;}
+    .stepChip{
+      border:1px solid var(--line);
+      background:var(--chip);
+      color:var(--text);
+      border-radius:999px;
+      padding:7px 10px;
+      font-size:12px;
+      cursor:pointer;
+      user-select:none;
+      display:flex; gap:8px; align-items:center;
+    }
+    .stepChip .num{
+      width:18px;height:18px;border-radius:999px;background:#1b1f2b;border:1px solid var(--line);
+      display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted);
+    }
+    .stepChip.active{border-color:#3b82f6;box-shadow:0 0 0 1px #3b82f6 inset}
+    .stepChip.done{border-color:#22c55e}
+    .stepChip.done .num{background:#0f1a12;border-color:#22c55e;color:var(--good)}
+
+    .panel{display:none}
+    .panel.active{display:block}
+
+    .checkgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+    @media (max-width: 900px){.checkgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media (max-width: 520px){.checkgrid{grid-template-columns:1fr}}
+    .check{display:flex;gap:8px;align-items:center;background:#0f1117;border:1px solid var(--line);border-radius:10px;padding:9px 10px}
+    .check input{transform:scale(1.05)}
+    .mini{font-size:12px;color:var(--muted)}
+    .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace}
+    .warn{color:var(--warn)}
+
+    .radioRow{display:flex;flex-wrap:wrap;gap:10px}
+    .radio{display:flex;gap:8px;align-items:center;background:#0f1117;border:1px solid var(--line);border-radius:10px;padding:9px 10px}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1>fams.ai Prompt Helper Wizard</h1>
+  <p class="sub">
+    Build character(s) + scenario assets with structured tags. Outputs are formatted for fams-style “comma tag” prompts.
+    <span class="badge">Saves locally</span>
+  </p>
+
+  <div class="topbar">
+    <div class="left">
+      <button class="btn secondary small" id="newProjectBtn">New Project</button>
+      <button class="btn secondary small" id="saveProjectBtn">Save</button>
+      <button class="btn secondary small" id="exportJsonBtn">Export JSON</button>
+      <button class="btn secondary small" id="importJsonBtn">Import JSON</button>
+      <input type="file" id="importFile" accept="application/json" style="display:none">
+    </div>
+    <div class="right">
+      <button class="btn secondary small" id="prevStepBtn">← Prev</button>
+      <button class="btn small" id="nextStepBtn">Next →</button>
+    </div>
+  </div>
+
+  <div class="stepper" id="stepper"></div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2 id="stepTitle">Step</h2>
+        <div class="mini" id="stepMeta"></div>
+      </div>
+      <div class="hint" id="stepHint"></div>
+      <div class="hr"></div>
+
+      <div id="panels">
+        <!-- STEP 1 -->
+        <div class="panel" id="step-1">
+          <div class="split">
+            <div>
+              <label>How many characters?</label>
+              <select id="s1_count">
+                <option value="1">1 character</option>
+                <option value="2">2 characters</option>
+                <option value="3">3 characters</option>
+                <option value="4">4 characters</option>
+              </select>
+              <div class="hint">This step outputs each character’s “Basic Appearance” tag line.</div>
+            </div>
+            <div>
+              <label>Global tags (optional)</label>
+              <input id="s1_global" type="text" placeholder="e.g., solo, fair skin, fit" />
+              <div class="hint">Applied once at the start of Step 1 output.</div>
+            </div>
+          </div>
+          <div class="hr"></div>
+          <div id="s1_charBlocks"></div>
+        </div>
+
+        <!-- STEP 2 -->
+        <div class="panel" id="step-2">
+          <div class="hint">Avatar prompt = Basic Appearance + these look tags.</div>
+          <div id="s2_charBlocks"></div>
+        </div>
+
+        <!-- STEP 3 -->
+        <div class="panel" id="step-3">
+          <div class="hint">Background image prompt = cover art vibe (where + doing + mood).</div>
+          <div id="s3_charBlocks"></div>
+        </div>
+
+        <!-- STEP 4 -->
+        <div class="panel" id="step-4">
+          <div class="hint">Names are used across Profile/Description/Scenario outputs.</div>
+          <div id="s4_names"></div>
+        </div>
+
+        <!-- STEP 5 -->
+        <div class="panel" id="step-5">
+          <div class="hint">Profile Info = short description (does not affect text generation).</div>
+          <div id="s5_profiles"></div>
+        </div>
+
+        <!-- STEP 6 -->
+        <div class="panel" id="step-6">
+          <div class="hint">Description = behavior-driving persona + appearance + preferences.</div>
+          <div id="s6_desc"></div>
+        </div>
+
+        <!-- STEP 7 -->
+        <div class="panel" id="step-7">
+          <div class="hint">Scenario cover = scenario-specific cover prompt (like Step 3).</div>
+          <div class="split">
+            <div>
+              <label>Cover location</label>
+              <select id="sc7_location"></select>
+            </div>
+            <div>
+              <label>Cover custom tags</label>
+              <input id="sc7_custom" type="text" placeholder="comma separated tags" />
+            </div>
+          </div>
+
+          <div class="hr"></div>
+
+          <div class="split">
+            <div>
+              <label>Cover pose</label>
+              <select id="sc7_pose"></select>
+            </div>
+            <div>
+              <label>Cover expression</label>
+              <select id="sc7_expression"></select>
+            </div>
+          </div>
+
+          <div style="margin-top:12px;">
+            <label>Cover outfits/accessories (comma separated)</label>
+            <input id="sc7_outfit" type="text" placeholder="e.g., black jacket, tie, holding a book" />
+          </div>
+
+          <div style="margin-top:12px;">
+            <label>Cover role tags (optional)</label>
+            <input id="sc7_role" type="text" placeholder="e.g., librarian, detective, office worker" />
+          </div>
+        </div>
+
+        <!-- STEP 8 -->
+        <div class="panel" id="step-8">
+          <label>Scenario title</label>
+          <input id="sc8_title" type="text" placeholder="e.g., Quiet Mornings at the Library" />
+        </div>
+
+        <!-- STEP 9 -->
+        <div class="panel" id="step-9">
+          <label>Scenario teaser</label>
+          <textarea id="sc9_teaser" placeholder="A short teaser to hook the roleplay..."></textarea>
+        </div>
+
+        <!-- STEP 10 (BEST PATH: Mirror Step 2 + Context autofill + Coverage selector) -->
+        <div class="panel" id="step-10">
+          <div class="hint">
+            Scenario Appearance: like Step 2, but focused on what the character wears/uses in THIS scenario.
+            Use “Context” to auto-fill common outfit sets, then tweak.
+          </div>
+
+          <div class="split" style="margin-top:10px;">
+            <div>
+              <label>Scenario context (auto-fill suggestions)</label>
+              <select id="sc10_context"></select>
+              <div class="hint">Picking a context can auto-check typical outfit tags for each character (you can override).</div>
+            </div>
+            <div>
+              <label>Scenario location (global)</label>
+              <select id="sc10_location"></select>
+              <div class="hint">Applied after each character’s tags.</div>
+            </div>
+          </div>
+
+          <div class="split" style="margin-top:12px;">
+            <div>
+              <label>Primary color</label>
+              <select id="sc10_color"></select>
+              <div class="hint">Adds a simple color tag (e.g., “black”, “red”).</div>
+            </div>
+            <div>
+              <label>Global scenario tags (optional)</label>
+              <input id="sc10_custom" type="text" placeholder="e.g., intelligent, stylish, morning, sunny day" />
+            </div>
+          </div>
+
+          <div class="hr"></div>
+
+          <div class="row" style="justify-content:space-between;align-items:flex-end">
+            <div class="hint">Per-character scenario look blocks:</div>
+            <div class="row">
+              <button class="btn secondary small" id="sc10_applyContext">Apply Context to All</button>
+              <button class="btn secondary small" id="sc10_clearLooks">Clear Step 10</button>
+            </div>
+          </div>
+
+          <div id="s10_charBlocks" style="margin-top:10px;"></div>
+        </div>
+
+        <!-- STEP 11 (BEST PATH: habits + question-type selector + generate) -->
+        <div class="panel" id="step-11">
+          <div class="hint">
+            Dialogue: pick habits + question types, then generate realistic Q/A pairs that match.
+            Edit as needed—this is meant to remove the “blank page” pain.
+          </div>
+
+          <div class="split" style="margin-top:10px;">
+            <div>
+              <label>Dialogue habits (toggle)</label>
+              <div class="checkgrid" id="sc11_habits"></div>
+
+              <div class="hr"></div>
+
+              <label>Question types (choose a few)</label>
+              <div class="checkgrid" id="sc11_qtypes"></div>
+
+              <div class="row" style="margin-top:10px;">
+                <button class="btn secondary small" id="sc11_generate3">Generate 3 pairs</button>
+                <button class="btn secondary small" id="sc11_generate5">Generate 5 pairs</button>
+                <button class="btn secondary small" id="sc11_addPair">Add Empty Pair</button>
+                <button class="btn secondary small" id="sc11_clearPairs">Clear</button>
+              </div>
+              <div class="hint">Generate can replace or append (you’ll be asked).</div>
+            </div>
+
+            <div>
+              <label>Additional speaking rules (optional)</label>
+              <textarea id="sc11_rules" placeholder="e.g., Short replies. Uses *actions* lightly. Asks follow-up questions. Avoids slang."></textarea>
+              <div class="hint">
+                Pro realism tip: include 1–2 “human habits” like hesitation, gentle teasing, or changing topic briefly.
+              </div>
+            </div>
+          </div>
+
+          <div class="hr"></div>
+
+          <label>Dialogue pairs (Q → A)</label>
+          <div class="hint">3–8 pairs is a sweet spot. You can keep them light and still lock-in voice.</div>
+          <div id="sc11_pairs" style="margin-top:10px;"></div>
+        </div>
+
+        <!-- STEP 12 (BEST PATH: structured builder + generator) -->
+        <div class="panel" id="step-12">
+          <div class="hint">
+            First message builder: select tone + scene ingredients + opening style, then generate a solid draft.
+            It uses your Step 10 (scenario look), Step 11 (habits), and Step 6 (persona) as guidance.
+          </div>
+
+          <div class="split" style="margin-top:10px;">
+            <div>
+              <label>Tone</label>
+              <select id="sc12_tone"></select>
+            </div>
+            <div>
+              <label>Perspective</label>
+              <select id="sc12_pov">
+                <option value="second">Second-person (“You…”)</option>
+                <option value="third">Third-person (“{{user}}…”)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="hr"></div>
+
+          <div class="split">
+            <div>
+              <label>Where are you?</label>
+              <input id="sc12_where" type="text" placeholder="e.g., local library, office lobby, backstage" />
+            </div>
+            <div>
+              <label>Time / vibe</label>
+              <input id="sc12_timevibe" type="text" placeholder="e.g., morning sunlight, rainy night, neon glow" />
+            </div>
+          </div>
+
+          <div class="split" style="margin-top:12px;">
+            <div>
+              <label>Character action (dropdown)</label>
+              <select id="sc12_action"></select>
+            </div>
+            <div>
+              <label>How do they notice {{user}}?</label>
+              <input id="sc12_notice" type="text" placeholder="e.g., looks up and smiles, pauses mid-task, locks eyes briefly" />
+            </div>
+          </div>
+
+          <div class="hr"></div>
+
+          <label>Environmental details to include</label>
+          <div class="checkgrid" id="sc12_env"></div>
+
+          <div class="hr"></div>
+
+          <div class="split">
+            <div>
+              <label>Opening line style</label>
+              <select id="sc12_openStyle"></select>
+            </div>
+            <div>
+              <label>Hook question for {{user}} (optional)</label>
+              <input id="sc12_hookQ" type="text" placeholder='e.g., "Looking for something specific?"' />
+            </div>
+          </div>
+
+          <div class="row" style="margin-top:12px;">
+            <button class="btn secondary small" id="sc12_generate">Generate First Message Draft</button>
+            <button class="btn secondary small" id="sc12_addFlavor">Add Sensory Flavor</button>
+            <button class="btn secondary small" id="sc12_clear">Clear</button>
+            <span class="mini">You can always edit the draft.</span>
+          </div>
+
+          <div style="margin-top:12px;">
+            <label>First message (scenario + opening dialogue)</label>
+            <textarea id="sc12_first" style="min-height:280px" placeholder="Use *actions* and include {{user}} where appropriate."></textarea>
+          </div>
+
+          <div class="hint mono">Placeholder: {{user}} · Uses Character 1 name by default.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- OUTPUTS -->
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2>Outputs</h2>
+        <div class="row">
+          <button class="btn secondary small" id="copyCurrentBtn">Copy Current Step</button>
+          <button class="btn secondary small" id="copyAllBtn">Copy Everything</button>
+          <span class="toast" id="copyToast">Copied!</span>
+        </div>
+      </div>
+      <div class="hint">Updates live as you fill fields.</div>
+      <div class="hr"></div>
+
+      <label>Current step output</label>
+      <textarea id="outCurrent" class="out" readonly></textarea>
+
+      <label style="margin-top:12px;">All outputs</label>
+      <textarea id="outAll" class="out" style="min-height:340px" readonly></textarea>
+
+      <div class="hint warn" style="margin-top:10px">
+        Tip: If a tag doesn’t “stick,” move it earlier or simplify the list.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =============================
+   Utilities
+============================= */
+const $ = (id) => document.getElementById(id);
+
+function normalize(s){
+  return String(s || "").trim().replace(/\s+/g," ").replace(/,+$/g,"");
+}
+function parseCsv(s){
+  return String(s || "").split(",").map(x => x.trim()).filter(Boolean);
+}
+function dedupeKeepOrder(arr){
+  const seen = new Set();
+  const out = [];
+  for (const x of arr){
+    const n = normalize(x);
+    if (!n) continue;
+    const k = n.toLowerCase();
+    if (!seen.has(k)){ seen.add(k); out.push(n); }
+  }
+  return out;
+}
+async function copyToClipboard(text, toastEl){
+  try{ await navigator.clipboard.writeText(text); }
+  catch{
+    const t=document.createElement("textarea"); t.value=text; document.body.appendChild(t);
+    t.select(); document.execCommand("copy"); document.body.removeChild(t);
+  }
+  toastEl.classList.add("show");
+  setTimeout(()=>toastEl.classList.remove("show"), 900);
+}
+function uid(){
+  return Math.random().toString(36).slice(2,10) + Date.now().toString(36);
+}
+function mkCheck(container, label, checked, onChange){
+  const wrap = document.createElement("label");
+  wrap.className = "check";
+  const box = document.createElement("input");
+  box.type = "checkbox";
+  box.checked = !!checked;
+  box.addEventListener("change", () => onChange(box.checked));
+  const span = document.createElement("span");
+  span.textContent = label;
+  wrap.appendChild(box); wrap.appendChild(span);
+  container.appendChild(wrap);
+}
+function mkRadio(container, name, label, value, checked, onChange){
+  const wrap = document.createElement("label");
+  wrap.className = "radio";
+  const r = document.createElement("input");
+  r.type="radio"; r.name=name; r.value=value; r.checked=!!checked;
+  r.addEventListener("change", ()=> onChange(r.value));
+  const span = document.createElement("span"); span.textContent = label;
+  wrap.appendChild(r); wrap.appendChild(span);
+  container.appendChild(wrap);
+}
+function mkInputRow(labelText, inputEl){
+  const wrap = document.createElement("div");
+  const lab = document.createElement("label");
+  lab.textContent = labelText;
+  wrap.appendChild(lab);
+  wrap.appendChild(inputEl);
+  return wrap;
+}
+function pickName(idx){
+  const n = normalize(project.chars[idx]?.name);
+  return n || `Character ${idx+1}`;
+}
+function rnd(arr){
+  return arr[Math.floor(Math.random()*arr.length)];
+}
+
+/* =============================
+   Data
+============================= */
+const STORAGE_KEY = "fams_wizard_bestpath_v1";
+
+const STEPS = [
+  { id:1, title:"Step 1 — Basic Appearance", hint:"Body features mostly. Foundation for all images." },
+  { id:2, title:"Step 2 — Avatar (Profile Photo)", hint:"Accessories/apparel/pose/expression/mood/location/action added on top of Basic Appearance." },
+  { id:3, title:"Step 3 — Background Image (Cover Art)", hint:"Cover vibe: where they are + what they're doing + mood." },
+  { id:4, title:"Step 4 — Character Names", hint:"Used across Profile/Description/Scenario." },
+  { id:5, title:"Step 5 — Profile Info", hint:"Short description (does not affect text generation)." },
+  { id:6, title:"Step 6 — Description", hint:"Persona + appearance + preferences that drive behavior." },
+  { id:7, title:"Step 7 — Scenario Cover", hint:"Scenario cover prompt (like Step 3)." },
+  { id:8, title:"Step 8 — Scenario Title", hint:"Simple text box." },
+  { id:9, title:"Step 9 — Scenario Teaser", hint:"Short hook." },
+  { id:10, title:"Step 10 — Scenario Appearance", hint:"Like Step 2 but for scenario wardrobe/accessories." },
+  { id:11, title:"Step 11 — Dialogue", hint:"Habits + question types → generate dialogue pairs." },
+  { id:12, title:"Step 12 — First Message", hint:"Guided builder + generator for scenario opener." },
+];
+
+const OPTION = {
+  // Step 1
+  species: [
+    "human","cat girl","dog girl","fox girl","bunny girl","wolf girl",
+    "vampire","demon","angel","witch","alien",
+    "android","cyborg","mermaid","fairy","elf","orc"
+  ],
+  skin: ["fair skin","light skin","tan skin","brown skin","dark skin","pale skin"],
+  body: ["slim","fit","toned","athletic","curvy","petite","tall","muscular"],
+  hairColor: ["black hair","brown hair","blonde hair","red hair","white hair","silver hair","pink hair","blue hair","green hair","purple hair"],
+  hairLen: ["very short","short","shoulder length","long","very long"],
+  hairStyleClassic: ["straight hair","wavy hair","curly hair","ponytail","high ponytail","twin tails","pigtails","bun","messy bun","braid","bob cut","pixie cut"],
+  hairStyleAlt: ["punk rock princess hair","undercut","side shave","mohawk","spiky hair","messy hair","asymmetrical cut"],
+  eyes: ["blue eyes","green eyes","brown eyes","hazel eyes","gray eyes","gold eyes","violet eyes"],
+  extrasBody: ["freckles","dimples","beauty mark","scar","fangs","horns","tail","wings","pointy ears","cat ears","dog ears"],
+  tattoos: ["tattoo","small tattoo","sleeve tattoos","hand tattoo","neck tattoo","chest tattoo","back tattoo","leg tattoo"],
+  tattooPlacement: ["left arm","right arm","left leg","right leg","upper arm","forearm","thigh","calf","shoulder","back","chest","ribcage"],
+
+  // Step 2 & Step 10 shared look controls
+  poses: ["standing","sitting","leaning","kneeling","walking","arms crossed","arms up","hand on hip","hand on face"],
+  expressions: ["neutral","slight smile","soft smile","smirk","serious","blush","intense eye contact","looking away"],
+  emotions: ["happy","sad","mysterious","mischievous","confident","shy","playful","intense","heroic","villainous"],
+  // Keep outfits broad & tag-based (no explicit acts)
+  outfits: {
+    tops: ["shirt","blouse","t-shirt","hoodie","jacket","open jacket","blazer","coat","crop top","tank top","sports bra"],
+    bottoms: ["jeans","shorts","skirt","mini skirt","leggings","tights","fishnet stockings"],
+    full: ["dress","mini dress","bodysuit","swimsuit","bikini","lingerie","office outfit","uniform","punk outfit","goth outfit"]
+  },
+  accessories: ["glasses","round glasses","earrings","necklace","bracelet","rings","choker","watch","lip piercing","nose piercing","eyebrow piercing","collar","leash"],
+  locations: ["indoors","bedroom","living room","bathroom","cafe","library","office","hotel room","outdoors","city street","park","beach","pool","forest","stage","gym"],
+  lighting: ["natural light","soft lighting","golden hour","studio lighting","night","low light"],
+
+  // Step 7/10 dropdown lists
+  scenarioContexts: [
+    "(none)",
+    "office","school","gym","club","formal event","casual day","beach day",
+    "punk show","backstage","library shift","coffee date","night out","fantasy tavern","sci-fi ship"
+  ],
+  colors: ["(none)","black","white","red","blue","green","purple","pink","silver","gold","brown","tan"],
+  coverRoles: ["(optional)","librarian","office worker","teacher","musician","barista","detective","bodyguard","model","streamer"],
+
+  // Step 5/6 quick options
+  profileArchetype: ["soft-spoken","confident","mysterious","cheerful","reserved","flirty","sarcastic","gentle","protective","rebellious"],
+  profileLikes: ["reading","silence","coffee","cats","dogs","classical music","rock music","punk music","gaming","fitness","nightlife","art","fashion","travel"],
+
+  personaTraits: ["intellectual","detail-oriented","patient","observant","courteous","romantic","bold","teasing","loyal","protective","ambitious","rebellious","playful","calm","dramatic"],
+  msgStyle: ["short replies","long replies","uses nicknames","uses emojis sparingly","formal tone","casual tone","teases lightly","asks questions often","uses *actions* often","uses *actions* lightly"],
+
+  // Step 11 habits + question types
+  dialogueHabits: [
+    "Uses *actions* naturally",
+    "Asks follow-up questions often",
+    "Keeps replies 1–3 paragraphs",
+    "Uses a nickname for {{user}}",
+    "Mixes confidence with warmth",
+    "Avoids overly formal language",
+    "Uses playful teasing",
+    "Keeps descriptions sensory (sound/light/texture)"
+  ],
+  questionTypes: [
+    "Small talk",
+    "Personal curiosity",
+    "Playful banter",
+    "Role-based / professional",
+    "Emotional / vulnerable",
+    "Tension / challenge",
+    "Invitation / next move"
+  ],
+
+  // Step 12
+  tones: ["cozy","cinematic","mysterious","playful","dramatic","professional"],
+  openerStyles: ["friendly greeting","playful teasing","confident challenge","mysterious hook","role-based welcome"],
+  firstActions: [
+    "already waiting",
+    "sorting something carefully",
+    "leaning nearby",
+    "finishing a task, then turning to you",
+    "approaching calmly",
+    "stepping closer with confidence"
+  ],
+  envDetails: [
+    "Lighting detail",
+    "Ambient sound",
+    "Scent / air",
+    "Clothing detail",
+    "Distance / body language"
+  ]
+};
+
+const CAREERS = [
+  "teacher","accountant","nurse","doctor","engineer","software developer","designer","photographer","writer",
+  "bartender","barista","chef","musician","actor","model","streamer","influencer","personal trainer","office worker",
+  "librarian","detective","bodyguard","stripper","cam girl","adult content creator"
+];
+
+function freshChar(){
+  return {
+    name: "",
+    basic: { tags:"", genderTag:"", species:[], skin:"", body:[], hairColor:"", hairLen:"", hairStyleClassic:"", hairStyleAlt:"", eyes:"", extras:[], glasses:false, tattoos:[], tattooPlacements:[] },
+    avatar: { pose:"", expression:"", emotions:[], outfit:[], accessories:[], location:"", lighting:"", action:"", custom:"" },
+    background: { where:"", doing:"", vibe:"", custom:"" },
+    profile: { archetypes:[], core:"", likes:[], dislikes:"", extra:"" },
+    description: { age:"", career:"", careerCustom:"", traits:[], msgStyle:[], likes:[], dislikes:[], interests:[], goals:[], additional:"" }
+  };
+}
+function freshProject(){
+  return {
+    id: uid(),
+    currentStep: 1,
+    s1: { count: 1, global: "" },
+    chars: [ freshChar() ],
+    scenario: {
+      cover: { location:"", pose:"", expression:"", outfit:"", role:"", custom:"" },
+      title: "",
+      teaser: "",
+      appearance: {
+        context:"(none)",
+        location:"",
+        color:"(none)",
+        custom:"",
+        looks: [] // per character
+      },
+      dialogue: { habits: {}, qtypes: {}, rules:"", pairs: [] },
+      first: {
+        tone:"cozy",
+        pov:"second",
+        where:"",
+        timevibe:"",
+        action:"",
+        notice:"",
+        env: {},
+        openerStyle:"friendly greeting",
+        hookQ:"",
+        text:""
+      }
+    }
+  };
+}
+function ensureScenarioLooks(){
+  const n = project.chars.length;
+  const looks = project.scenario.appearance.looks || [];
+  while (looks.length < n){
+    looks.push({
+      pose:"", expression:"", emotions:[],
+      // category sets become a flat list of outfit tags
+      outfit:[],
+      accessories:[],
+      lighting:"",
+      action:"",
+      custom:"",
+      coverage:"fully clothed"
+    });
+  }
+  project.scenario.appearance.looks = looks.slice(0,n);
+}
+
+/* =============================
+   State + Load/Save
+============================= */
+let project = null;
+
+function save(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(project)); }
+function load(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return false;
+    project = JSON.parse(raw);
+    if (!project || !project.chars) return false;
+    return true;
+  } catch { return false; }
+}
+
+/* =============================
+   Stepper
+============================= */
+function buildStepper(){
+  const stepper = $("stepper");
+  stepper.innerHTML = "";
+  for (const s of STEPS){
+    const chip = document.createElement("div");
+    chip.className = "stepChip";
+    chip.dataset.step = s.id;
+
+    const num = document.createElement("div");
+    num.className = "num";
+    num.textContent = s.id;
+
+    const text = document.createElement("div");
+    text.textContent = s.title.replace(/^Step \d+ — /,"");
+
+    chip.appendChild(num);
+    chip.appendChild(text);
+    chip.addEventListener("click", () => goToStep(s.id));
+    stepper.appendChild(chip);
+  }
+}
+function updateStepper(){
+  const cur = project.currentStep;
+  document.querySelectorAll(".stepChip").forEach(chip => {
+    const id = Number(chip.dataset.step);
+    chip.classList.toggle("active", id === cur);
+    chip.classList.toggle("done", id < cur);
+  });
+
+  const s = STEPS.find(x => x.id === cur);
+  $("stepTitle").textContent = s.title;
+  $("stepHint").textContent = s.hint;
+  $("stepMeta").textContent = `Project: ${project.id} · Characters: ${project.chars.length}`;
+
+  document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+  $(`step-${cur}`).classList.add("active");
+
+  renderOutputs();
+}
+function goToStep(n){
+  project.currentStep = Math.max(1, Math.min(12, n));
+  save();
+  updateStepper();
+}
+
+/* =============================
+   Character Count
+============================= */
+function ensureCharCount(n){
+  n = Number(n);
+  const cur = project.chars.length;
+  if (n > cur){
+    for (let i=cur;i<n;i++) project.chars.push(freshChar());
+  } else if (n < cur){
+    project.chars = project.chars.slice(0, n);
+  }
+  project.s1.count = n;
+  ensureScenarioLooks();
+}
+function charTitle(i){
+  const name = normalize(project.chars[i].name);
+  return name ? `Character ${i+1} — ${name}` : `Character ${i+1}`;
+}
+
+/* =============================
+   Step 1 UI
+============================= */
+function buildStep1(){
+  $("s1_count").value = String(project.s1.count ?? project.chars.length);
+  $("s1_global").value = project.s1.global || "";
+
+  $("s1_count").onchange = () => {
+    ensureCharCount($("s1_count").value);
+    save();
+    buildAllDynamic();
+    renderOutputs();
+  };
+  $("s1_global").oninput = () => { project.s1.global = $("s1_global").value; save(); renderOutputs(); };
+
+  const host = $("s1_charBlocks");
+  host.innerHTML = "";
+
+  project.chars.forEach((c, idx) => {
+    const block = document.createElement("div");
+    block.className = "card";
+    block.style.marginBottom = "12px";
+    block.innerHTML = `
+      <div class="row" style="justify-content:space-between">
+        <h2>${charTitle(idx)}</h2>
+        <div class="mini">Basic Appearance</div>
+      </div>
+      <div class="hr"></div>
+    `;
+
+    const genderSel = document.createElement("select");
+    genderSel.innerHTML = `
+      <option value="">(optional)</option>
+      <option>1woman</option><option>1man</option><option>1girl</option><option>1boy</option><option>androgynous</option>
+    `;
+    genderSel.value = c.basic.genderTag || "";
+    genderSel.onchange = () => { c.basic.genderTag = genderSel.value; save(); renderOutputs(); };
+
+    const skinSel = document.createElement("select");
+    skinSel.innerHTML = `<option value="">(optional)</option>` + OPTION.skin.map(x=>`<option>${x}</option>`).join("");
+    skinSel.value = c.basic.skin || "";
+    skinSel.onchange = () => { c.basic.skin = skinSel.value; save(); renderOutputs(); };
+
+    const row1 = document.createElement("div");
+    row1.className = "split";
+    row1.appendChild(mkInputRow("Gender tag", genderSel));
+    row1.appendChild(mkInputRow("Skin tone", skinSel));
+    block.appendChild(row1);
+
+    const hairColorSel = document.createElement("select");
+    hairColorSel.innerHTML = `<option value="">(optional)</option>` + OPTION.hairColor.map(x=>`<option>${x}</option>`).join("");
+    hairColorSel.value = c.basic.hairColor || "";
+    hairColorSel.onchange = () => { c.basic.hairColor = hairColorSel.value; save(); renderOutputs(); };
+
+    const hairLenSel = document.createElement("select");
+    hairLenSel.innerHTML = `<option value="">(optional)</option>` + OPTION.hairLen.map(x=>`<option>${x}</option>`).join("");
+    hairLenSel.value = c.basic.hairLen || "";
+    hairLenSel.onchange = () => { c.basic.hairLen = hairLenSel.value; save(); renderOutputs(); };
+
+    const row2 = document.createElement("div");
+    row2.className = "split";
+    row2.style.marginTop = "12px";
+    row2.appendChild(mkInputRow("Hair color", hairColorSel));
+    row2.appendChild(mkInputRow("Hair length", hairLenSel));
+    block.appendChild(row2);
+
+    const hairClassicSel = document.createElement("select");
+    hairClassicSel.innerHTML = `<option value="">(optional classic)</option>` + OPTION.hairStyleClassic.map(x=>`<option>${x}</option>`).join("");
+    hairClassicSel.value = c.basic.hairStyleClassic || "";
+    hairClassicSel.onchange = () => { c.basic.hairStyleClassic = hairClassicSel.value; save(); renderOutputs(); };
+
+    const hairAltSel = document.createElement("select");
+    hairAltSel.innerHTML = `<option value="">(optional alt)</option>` + OPTION.hairStyleAlt.map(x=>`<option>${x}</option>`).join("");
+    hairAltSel.value = c.basic.hairStyleAlt || "";
+    hairAltSel.onchange = () => { c.basic.hairStyleAlt = hairAltSel.value; save(); renderOutputs(); };
+
+    const row3 = document.createElement("div");
+    row3.className = "split";
+    row3.style.marginTop = "12px";
+    row3.appendChild(mkInputRow("Hair style (classic)", hairClassicSel));
+    row3.appendChild(mkInputRow("Hair style (alt)", hairAltSel));
+    block.appendChild(row3);
+
+    const eyesSel = document.createElement("select");
+    eyesSel.innerHTML = `<option value="">(optional)</option>` + OPTION.eyes.map(x=>`<option>${x}</option>`).join("");
+    eyesSel.value = c.basic.eyes || "";
+    eyesSel.onchange = () => { c.basic.eyes = eyesSel.value; save(); renderOutputs(); };
+
+    const glassesBox = document.createElement("div");
+    glassesBox.className = "checkgrid";
+    mkCheck(glassesBox, "round glasses", !!c.basic.glasses, (on) => { c.basic.glasses = on; save(); renderOutputs(); });
+
+    const row4 = document.createElement("div");
+    row4.className = "split";
+    row4.style.marginTop = "12px";
+    row4.appendChild(mkInputRow("Eyes", eyesSel));
+    row4.appendChild(mkInputRow("Glasses", glassesBox));
+    block.appendChild(row4);
+
+    const hr = ()=>{ const d=document.createElement("div"); d.className="hr"; d.style.margin="12px 0"; return d; };
+    const sec = (t, el)=>{ const d=document.createElement("div"); d.innerHTML=`<label>${t}</label>`; d.appendChild(el); return d; };
+
+    const speciesBox = document.createElement("div");
+    speciesBox.className = "checkgrid";
+    const speciesSet = new Set(c.basic.species || []);
+    OPTION.species.forEach(tag => mkCheck(speciesBox, tag, speciesSet.has(tag), (on)=>{
+      on ? speciesSet.add(tag) : speciesSet.delete(tag);
+      c.basic.species = Array.from(speciesSet); save(); renderOutputs();
+    }));
+
+    const bodyBox = document.createElement("div");
+    bodyBox.className = "checkgrid";
+    const bodySet = new Set(c.basic.body || []);
+    OPTION.body.forEach(tag => mkCheck(bodyBox, tag, bodySet.has(tag), (on)=>{
+      on ? bodySet.add(tag) : bodySet.delete(tag);
+      c.basic.body = Array.from(bodySet); save(); renderOutputs();
+    }));
+
+    const extrasBox = document.createElement("div");
+    extrasBox.className = "checkgrid";
+    const extrasSet = new Set(c.basic.extras || []);
+    OPTION.extrasBody.forEach(tag => mkCheck(extrasBox, tag, extrasSet.has(tag), (on)=>{
+      on ? extrasSet.add(tag) : extrasSet.delete(tag);
+      c.basic.extras = Array.from(extrasSet); save(); renderOutputs();
+    }));
+
+    const tatTypeBox = document.createElement("div");
+    tatTypeBox.className = "checkgrid";
+    const tatSet = new Set(c.basic.tattoos || []);
+    OPTION.tattoos.forEach(tag => mkCheck(tatTypeBox, tag, tatSet.has(tag), (on)=>{
+      on ? tatSet.add(tag) : tatSet.delete(tag);
+      c.basic.tattoos = Array.from(tatSet); save(); renderOutputs();
+    }));
+
+    const tatPlaceBox = document.createElement("div");
+    tatPlaceBox.className = "checkgrid";
+    const placeSet = new Set(c.basic.tattooPlacements || []);
+    OPTION.tattooPlacement.forEach(tag => mkCheck(tatPlaceBox, tag, placeSet.has(tag), (on)=>{
+      on ? placeSet.add(tag) : placeSet.delete(tag);
+      c.basic.tattooPlacements = Array.from(placeSet); save(); renderOutputs();
+    }));
+
+    const custom = document.createElement("input");
+    custom.type="text";
+    custom.placeholder="Custom basic tags (comma separated)";
+    custom.value = c.basic.tags || "";
+    custom.oninput = ()=>{ c.basic.tags = custom.value; save(); renderOutputs(); };
+
+    block.appendChild(hr()); block.appendChild(sec("Species / Type (multi)", speciesBox));
+    block.appendChild(hr()); block.appendChild(sec("Body features (multi)", bodyBox));
+    block.appendChild(hr()); block.appendChild(sec("Extra features (multi)", extrasBox));
+    block.appendChild(hr()); block.appendChild(sec("Tattoos (types)", tatTypeBox));
+    block.appendChild(hr()); block.appendChild(sec("Tattoo placement (multi)", tatPlaceBox));
+    block.appendChild(hr()); block.appendChild(mkInputRow("Custom tags", custom));
+
+    host.appendChild(block);
+  });
+}
+
+/* =============================
+   Shared Look Block (Step 2)
+============================= */
+function buildLookBlock(c, idx, look, onChange, opts={}){
+  const block = document.createElement("div");
+  block.className = "card";
+  block.style.marginBottom = "12px";
+  block.innerHTML = `
+    <div class="row" style="justify-content:space-between">
+      <h2>${charTitle(idx)}</h2>
+      <div class="mini">${opts.label || "Look tags"}</div>
+    </div>
+    <div class="hr"></div>
+  `;
+
+  const poseSel = document.createElement("select");
+  poseSel.innerHTML = `<option value="">(optional)</option>` + OPTION.poses.map(x=>`<option>${x}</option>`).join("");
+  poseSel.value = look.pose || "";
+  poseSel.onchange = ()=>{ look.pose = poseSel.value; onChange(); };
+
+  const exprSel = document.createElement("select");
+  exprSel.innerHTML = `<option value="">(optional)</option>` + OPTION.expressions.map(x=>`<option>${x}</option>`).join("");
+  exprSel.value = look.expression || "";
+  exprSel.onchange = ()=>{ look.expression = exprSel.value; onChange(); };
+
+  const locSel = document.createElement("select");
+  locSel.innerHTML = `<option value="">(optional)</option>` + OPTION.locations.map(x=>`<option>${x}</option>`).join("");
+  locSel.value = look.location || "";
+  locSel.onchange = ()=>{ look.location = locSel.value; onChange(); };
+
+  const lightSel = document.createElement("select");
+  lightSel.innerHTML = `<option value="">(optional)</option>` + OPTION.lighting.map(x=>`<option>${x}</option>`).join("");
+  lightSel.value = look.lighting || "";
+  lightSel.onchange = ()=>{ look.lighting = lightSel.value; onChange(); };
+
+  const emotionsBox = document.createElement("div");
+  emotionsBox.className = "checkgrid";
+  const emoSet = new Set(look.emotions || []);
+  OPTION.emotions.forEach(tag => mkCheck(emotionsBox, tag, emoSet.has(tag), (on)=>{
+    on ? emoSet.add(tag) : emoSet.delete(tag);
+    look.emotions = Array.from(emoSet);
+    onChange();
+  }));
+
+  // Step 2 uses a flat outfit list, so we combine categories into one list:
+  const flatOutfits = [...OPTION.outfits.tops, ...OPTION.outfits.bottoms, ...OPTION.outfits.full];
+
+  const outfitBox = document.createElement("div");
+  outfitBox.className = "checkgrid";
+  const outfitSet = new Set(look.outfit || []);
+  flatOutfits.forEach(tag => mkCheck(outfitBox, tag, outfitSet.has(tag), (on)=>{
+    on ? outfitSet.add(tag) : outfitSet.delete(tag);
+    look.outfit = Array.from(outfitSet);
+    onChange();
+  }));
+
+  const accBox = document.createElement("div");
+  accBox.className = "checkgrid";
+  const accSet = new Set(look.accessories || []);
+  OPTION.accessories.forEach(tag => mkCheck(accBox, tag, accSet.has(tag), (on)=>{
+    on ? accSet.add(tag) : accSet.delete(tag);
+    look.accessories = Array.from(accSet);
+    onChange();
+  }));
+
+  const action = document.createElement("input");
+  action.type="text";
+  action.placeholder="Action tags (comma separated) — e.g., holding a book";
+  action.value = look.action || "";
+  action.oninput = ()=>{ look.action = action.value; onChange(); };
+
+  const custom = document.createElement("input");
+  custom.type="text";
+  custom.placeholder="Custom tags (comma separated)";
+  custom.value = look.custom || "";
+  custom.oninput = ()=>{ look.custom = custom.value; onChange(); };
+
+  const row1 = document.createElement("div");
+  row1.className="split";
+  row1.appendChild(mkInputRow("Pose", poseSel));
+  row1.appendChild(mkInputRow("Expression", exprSel));
+
+  const row2 = document.createElement("div");
+  row2.className="split";
+  row2.style.marginTop="12px";
+  row2.appendChild(mkInputRow("Location", locSel));
+  row2.appendChild(mkInputRow("Lighting", lightSel));
+
+  const hr = ()=>{ const d=document.createElement("div"); d.className="hr"; d.style.margin="12px 0"; return d; };
+  const sec = (t, el)=>{ const d=document.createElement("div"); d.innerHTML=`<label>${t}</label>`; d.appendChild(el); return d; };
+
+  block.appendChild(row1);
+  block.appendChild(row2);
+  block.appendChild(hr()); block.appendChild(sec("Emotions (multi)", emotionsBox));
+  block.appendChild(hr()); block.appendChild(sec("Outfits (multi)", outfitBox));
+  block.appendChild(hr()); block.appendChild(sec("Accessories (multi)", accBox));
+  block.appendChild(hr());
+  block.appendChild(mkInputRow("Action", action));
+  block.appendChild(mkInputRow("Custom", custom));
+
+  return block;
+}
+
+/* =============================
+   Step 2 UI
+============================= */
+function buildStep2(){
+  const host = $("s2_charBlocks");
+  host.innerHTML = "";
+  project.chars.forEach((c, idx)=>{
+    host.appendChild(buildLookBlock(c, idx, c.avatar, ()=>{ save(); renderOutputs(); }, {label:"Avatar look"}));
+  });
+}
+
+/* =============================
+   Step 3 UI
+============================= */
+function buildStep3(){
+  const host = $("s3_charBlocks");
+  host.innerHTML = "";
+  project.chars.forEach((c, idx)=>{
+    const block = document.createElement("div");
+    block.className="card";
+    block.style.marginBottom="12px";
+    block.innerHTML = `<div class="row" style="justify-content:space-between"><h2>${charTitle(idx)}</h2><div class="mini">Background prompt</div></div><div class="hr"></div>`;
+
+    const where = document.createElement("input");
+    where.type="text"; where.placeholder="Where (tags) — e.g., on stage, cafe";
+    where.value=c.background.where||"";
+    where.oninput=()=>{ c.background.where=where.value; save(); renderOutputs(); };
+
+    const doing = document.createElement("input");
+    doing.type="text"; doing.placeholder="Doing (tags) — e.g., playing guitar, reading";
+    doing.value=c.background.doing||"";
+    doing.oninput=()=>{ c.background.doing=doing.value; save(); renderOutputs(); };
+
+    const vibe = document.createElement("input");
+    vibe.type="text"; vibe.placeholder="Mood/vibe (tags) — e.g., confident, calm";
+    vibe.value=c.background.vibe||"";
+    vibe.oninput=()=>{ c.background.vibe=vibe.value; save(); renderOutputs(); };
+
+    const custom = document.createElement("input");
+    custom.type="text"; custom.placeholder="Custom background tags";
+    custom.value=c.background.custom||"";
+    custom.oninput=()=>{ c.background.custom=custom.value; save(); renderOutputs(); };
+
+    block.appendChild(mkInputRow("Where", where));
+    block.appendChild(mkInputRow("Doing", doing));
+    block.appendChild(mkInputRow("Vibe", vibe));
+    block.appendChild(mkInputRow("Custom", custom));
+
+    host.appendChild(block);
+  });
+}
+
+/* =============================
+   Step 4 UI
+============================= */
+function buildStep4(){
+  const host = $("s4_names");
+  host.innerHTML = "";
+  project.chars.forEach((c, idx)=>{
+    const card = document.createElement("div");
+    card.className="card"; card.style.marginBottom="12px";
+    card.innerHTML = `<div class="row" style="justify-content:space-between"><h2>Character ${idx+1}</h2><div class="mini">Name</div></div><div class="hr"></div>`;
+    const input = document.createElement("input");
+    input.type="text"; input.placeholder="Name";
+    input.value=c.name||"";
+    input.oninput=()=>{ c.name=input.value; save(); buildAllDynamic(); renderOutputs(); };
+    card.appendChild(mkInputRow("Name", input));
+    host.appendChild(card);
+  });
+}
+
+/* =============================
+   Step 5 UI
+============================= */
+function buildStep5(){
+  const host = $("s5_profiles");
+  host.innerHTML = "";
+  project.chars.forEach((c, idx)=>{
+    const card = document.createElement("div");
+    card.className="card"; card.style.marginBottom="12px";
+    card.innerHTML = `<div class="row" style="justify-content:space-between"><h2>${charTitle(idx)}</h2><div class="mini">Profile info</div></div><div class="hr"></div>`;
+
+    const core = document.createElement("input");
+    core.type="text"; core.placeholder="Core descriptor — e.g., a soft-spoken gentleman";
+    core.value=c.profile.core||"";
+    core.oninput=()=>{ c.profile.core=core.value; save(); renderOutputs(); };
+
+    const archBox = document.createElement("div"); archBox.className="checkgrid";
+    const archSet = new Set(c.profile.archetypes||[]);
+    OPTION.profileArchetype.forEach(tag=>mkCheck(archBox, tag, archSet.has(tag), (on)=>{
+      on ? archSet.add(tag) : archSet.delete(tag);
+      c.profile.archetypes=[...archSet]; save(); renderOutputs();
+    }));
+
+    const likesBox = document.createElement("div"); likesBox.className="checkgrid";
+    const likesSet = new Set(c.profile.likes||[]);
+    OPTION.profileLikes.forEach(tag=>mkCheck(likesBox, tag, likesSet.has(tag), (on)=>{
+      on ? likesSet.add(tag) : likesSet.delete(tag);
+      c.profile.likes=[...likesSet]; save(); renderOutputs();
+    }));
+
+    const dislikes = document.createElement("input");
+    dislikes.type="text"; dislikes.placeholder="Dislikes (comma separated)";
+    dislikes.value=c.profile.dislikes||"";
+    dislikes.oninput=()=>{ c.profile.dislikes=dislikes.value; save(); renderOutputs(); };
+
+    const extra = document.createElement("input");
+    extra.type="text"; extra.placeholder="Extra flavor (optional)";
+    extra.value=c.profile.extra||"";
+    extra.oninput=()=>{ c.profile.extra=extra.value; save(); renderOutputs(); };
+
+    const hr = ()=>{ const d=document.createElement("div"); d.className="hr"; d.style.margin="12px 0"; return d; };
+
+    card.appendChild(mkInputRow("Core descriptor", core));
+    card.appendChild(hr());
+    card.appendChild((()=>{const d=document.createElement("div"); d.innerHTML="<label>Archetype / vibe (multi)</label>"; d.appendChild(archBox); return d;})());
+    card.appendChild(hr());
+    card.appendChild((()=>{const d=document.createElement("div"); d.innerHTML="<label>Likes (multi)</label>"; d.appendChild(likesBox); return d;})());
+    card.appendChild(hr());
+    card.appendChild(mkInputRow("Dislikes", dislikes));
+    card.appendChild(mkInputRow("Extra", extra));
+
+    host.appendChild(card);
+  });
+}
+
+/* =============================
+   Step 6 UI
+============================= */
+function buildStep6(){
+  const host = $("s6_desc");
+  host.innerHTML = "";
+  project.chars.forEach((c, idx)=>{
+    const card = document.createElement("div");
+    card.className="card"; card.style.marginBottom="12px";
+    card.innerHTML = `<div class="row" style="justify-content:space-between"><h2>${charTitle(idx)}</h2><div class="mini">Description builder</div></div><div class="hr"></div>`;
+
+    const age = document.createElement("input");
+    age.type="text"; age.placeholder="Age — e.g., 23 years old";
+    age.value=c.description.age||"";
+    age.oninput=()=>{ c.description.age=age.value; save(); renderOutputs(); };
+
+    const careerSel = document.createElement("select");
+    careerSel.innerHTML = `<option value="">(optional)</option>` + CAREERS.map(x=>`<option>${x}</option>`).join("");
+    careerSel.value=c.description.career||"";
+    careerSel.onchange=()=>{ c.description.career=careerSel.value; save(); renderOutputs(); };
+
+    const careerCustom = document.createElement("input");
+    careerCustom.type="text"; careerCustom.placeholder="Custom career (overrides dropdown)";
+    careerCustom.value=c.description.careerCustom||"";
+    careerCustom.oninput=()=>{ c.description.careerCustom=careerCustom.value; save(); renderOutputs(); };
+
+    const traitsBox = document.createElement("div"); traitsBox.className="checkgrid";
+    const traitSet = new Set(c.description.traits||[]);
+    OPTION.personaTraits.forEach(tag=>mkCheck(traitsBox, tag, traitSet.has(tag), (on)=>{
+      on ? traitSet.add(tag) : traitSet.delete(tag);
+      c.description.traits=[...traitSet]; save(); renderOutputs();
+    }));
+
+    const msgBox = document.createElement("div"); msgBox.className="checkgrid";
+    const msgSet = new Set(c.description.msgStyle||[]);
+    OPTION.msgStyle.forEach(tag=>mkCheck(msgBox, tag, msgSet.has(tag), (on)=>{
+      on ? msgSet.add(tag) : msgSet.delete(tag);
+      c.description.msgStyle=[...msgSet]; save(); renderOutputs();
+    }));
+
+    const likes = document.createElement("input");
+    likes.type="text"; likes.placeholder="Likes (comma separated)";
+    likes.value=(c.description.likes||[]).join(", ");
+    likes.oninput=()=>{ c.description.likes=parseCsv(likes.value); save(); renderOutputs(); };
+
+    const dislikes = document.createElement("input");
+    dislikes.type="text"; dislikes.placeholder="Dislikes (comma separated)";
+    dislikes.value=(c.description.dislikes||[]).join(", ");
+    dislikes.oninput=()=>{ c.description.dislikes=parseCsv(dislikes.value); save(); renderOutputs(); };
+
+    const interests = document.createElement("input");
+    interests.type="text"; interests.placeholder="Interests (comma separated)";
+    interests.value=(c.description.interests||[]).join(", ");
+    interests.oninput=()=>{ c.description.interests=parseCsv(interests.value); save(); renderOutputs(); };
+
+    const goals = document.createElement("input");
+    goals.type="text"; goals.placeholder="Goals (comma separated)";
+    goals.value=(c.description.goals||[]).join(", ");
+    goals.oninput=()=>{ c.description.goals=parseCsv(goals.value); save(); renderOutputs(); };
+
+    const add = document.createElement("textarea");
+    add.placeholder="Additional info (free text) — backstory, behavior anchors, etc.";
+    add.value=c.description.additional||"";
+    add.oninput=()=>{ c.description.additional=add.value; save(); renderOutputs(); };
+
+    const hr = ()=>{ const d=document.createElement("div"); d.className="hr"; d.style.margin="12px 0"; return d; };
+    const sec = (t, el)=>{ const d=document.createElement("div"); d.innerHTML=`<label>${t}</label>`; d.appendChild(el); return d; };
+
+    const top = document.createElement("div"); top.className="split";
+    top.appendChild(mkInputRow("Age", age));
+    top.appendChild(mkInputRow("Career", careerSel));
+    card.appendChild(top);
+    card.appendChild(mkInputRow("Custom career", careerCustom));
+
+    card.appendChild(hr()); card.appendChild(sec("Persona traits (multi)", traitsBox));
+    card.appendChild(hr()); card.appendChild(sec("Messaging style (multi)", msgBox));
+
+    const mid = document.createElement("div"); mid.className="split";
+    mid.appendChild(mkInputRow("Likes", likes));
+    mid.appendChild(mkInputRow("Dislikes", dislikes));
+    card.appendChild(hr()); card.appendChild(mid);
+
+    const mid2 = document.createElement("div"); mid2.className="split"; mid2.style.marginTop="12px";
+    mid2.appendChild(mkInputRow("Interests", interests));
+    mid2.appendChild(mkInputRow("Goals", goals));
+    card.appendChild(mid2);
+
+    card.appendChild(hr());
+    card.appendChild(mkInputRow("Additional info", add));
+
+    host.appendChild(card);
+  });
+}
+
+/* =============================
+   Step 7/8/9 UI (dropdown fill)
+============================= */
+function fillSelect(sel, arr){
+  sel.innerHTML = arr.map(x=>`<option value="${x}">${x}</option>`).join("");
+}
+function buildScenarioBasics(){
+  fillSelect($("sc7_location"), ["","indoors","library","office","cafe","hotel room","outdoors","city street","park","stage","gym","beach"]);
+  fillSelect($("sc7_pose"), ["","standing","sitting","walking","leaning","kneeling"]);
+  fillSelect($("sc7_expression"), ["","neutral","light smile","soft smile","serious","smirk"]);
+
+  $("sc7_location").value = project.scenario.cover.location || "";
+  $("sc7_pose").value = project.scenario.cover.pose || "";
+  $("sc7_expression").value = project.scenario.cover.expression || "";
+  $("sc7_outfit").value = project.scenario.cover.outfit || "";
+  $("sc7_role").value = project.scenario.cover.role || "";
+  $("sc7_custom").value = project.scenario.cover.custom || "";
+
+  ["sc7_location","sc7_pose","sc7_expression","sc7_outfit","sc7_role","sc7_custom"].forEach(id=>{
+    $(id).oninput = syncScenarioFromUI;
+    $(id).onchange = syncScenarioFromUI;
+  });
+
+  $("sc8_title").value = project.scenario.title || "";
+  $("sc8_title").oninput = ()=>{ project.scenario.title=$("sc8_title").value; save(); renderOutputs(); };
+
+  $("sc9_teaser").value = project.scenario.teaser || "";
+  $("sc9_teaser").oninput = ()=>{ project.scenario.teaser=$("sc9_teaser").value; save(); renderOutputs(); };
+}
+
+/* =============================
+   Step 10 (Best Path)
+============================= */
+function contextPreset(context){
+  // A light-touch “starter set”. You can expand this easily.
+  // We keep it tag-safe (no explicit actions).
+  const presets = {
+    "office": ["blazer","skirt","tights","office outfit"],
+    "school": ["uniform","skirt"],
+    "gym": ["sports bra","shorts"],
+    "club": ["mini dress"],
+    "formal event": ["dress","coat"],
+    "casual day": ["t-shirt","jeans"],
+    "beach day": ["bikini","swimsuit"],
+    "punk show": ["punk outfit","fishnet stockings","mini skirt"],
+    "backstage": ["punk outfit","jacket"],
+    "library shift": ["blouse","skirt","office outfit"],
+    "coffee date": ["dress","jacket"],
+    "night out": ["mini dress","jacket"],
+    "fantasy tavern": ["dress","coat"],
+    "sci-fi ship": ["bodysuit","jacket"]
+  };
+  return presets[context] || [];
+}
+function buildStep10(){
+  ensureScenarioLooks();
+
+  fillSelect($("sc10_context"), OPTION.scenarioContexts);
+  fillSelect($("sc10_location"), ["","indoors","office","library","cafe","apartment","outdoors","city street","park","stage","gym","beach"]);
+  fillSelect($("sc10_color"), OPTION.colors);
+
+  $("sc10_context").value = project.scenario.appearance.context || "(none)";
+  $("sc10_location").value = project.scenario.appearance.location || "";
+  $("sc10_color").value = project.scenario.appearance.color || "(none)";
+  $("sc10_custom").value = project.scenario.appearance.custom || "";
+
+  $("sc10_context").onchange = ()=>{ project.scenario.appearance.context=$("sc10_context").value; save(); renderOutputs(); };
+  $("sc10_location").onchange = ()=>{ project.scenario.appearance.location=$("sc10_location").value; save(); renderOutputs(); };
+  $("sc10_color").onchange = ()=>{ project.scenario.appearance.color=$("sc10_color").value; save(); renderOutputs(); };
+  $("sc10_custom").oninput = ()=>{ project.scenario.appearance.custom=$("sc10_custom").value; save(); renderOutputs(); };
+
+  $("sc10_applyContext").onclick = ()=>{ applyContextToAll(true); };
+  $("sc10_clearLooks").onclick = ()=>{ clearStep10(); };
+
+  const host = $("s10_charBlocks");
+  host.innerHTML = "";
+
+  project.chars.forEach((c, idx)=>{
+    const look = project.scenario.appearance.looks[idx];
+    const card = document.createElement("div");
+    card.className="card"; card.style.marginBottom="12px";
+    card.innerHTML = `<div class="row" style="justify-content:space-between"><h2>${charTitle(idx)}</h2><div class="mini">Scenario look</div></div><div class="hr"></div>`;
+
+    const poseSel = document.createElement("select");
+    poseSel.innerHTML = `<option value="">(optional)</option>` + OPTION.poses.map(x=>`<option>${x}</option>`).join("");
+    poseSel.value = look.pose || "";
+    poseSel.onchange = ()=>{ look.pose=poseSel.value; save(); renderOutputs(); };
+
+    const exprSel = document.createElement("select");
+    exprSel.innerHTML = `<option value="">(optional)</option>` + OPTION.expressions.map(x=>`<option>${x}</option>`).join("");
+    exprSel.value = look.expression || "";
+    exprSel.onchange = ()=>{ look.expression=exprSel.value; save(); renderOutputs(); };
+
+    const lightSel = document.createElement("select");
+    lightSel.innerHTML = `<option value="">(optional)</option>` + OPTION.lighting.map(x=>`<option>${x}</option>`).join("");
+    lightSel.value = look.lighting || "";
+    lightSel.onchange = ()=>{ look.lighting=lightSel.value; save(); renderOutputs(); };
+
+    const top = document.createElement("div");
+    top.className="split";
+    top.appendChild(mkInputRow("Pose", poseSel));
+    top.appendChild(mkInputRow("Expression", exprSel));
+    card.appendChild(top);
+
+    const mid = document.createElement("div");
+    mid.className="split";
+    mid.style.marginTop="12px";
+    mid.appendChild(mkInputRow("Lighting", lightSel));
+    mid.appendChild(mkInputRow("Scenario location (global)", (()=>{const i=document.createElement("input"); i.disabled=true; i.value=project.scenario.appearance.location||"(none)"; i.style.opacity=.75; return i;})()));
+    card.appendChild(mid);
+
+    const hr = ()=>{ const d=document.createElement("div"); d.className="hr"; d.style.margin="12px 0"; return d; };
+    const sec = (t, el)=>{ const d=document.createElement("div"); d.innerHTML=`<label>${t}</label>`; d.appendChild(el); return d; };
+
+    // Coverage selector
+    const cov = document.createElement("div");
+    cov.className="radioRow";
+    const covName = `cov_${project.id}_${idx}`;
+    const covVal = look.coverage || "fully clothed";
+    const setCov = (v)=>{ look.coverage=v; save(); renderOutputs(); };
+    mkRadio(cov, covName, "Fully clothed", "fully clothed", covVal==="fully clothed", setCov);
+    mkRadio(cov, covName, "Semi-revealing", "semi-revealing", covVal==="semi-revealing", setCov);
+    mkRadio(cov, covName, "Partial nudity", "partial nudity", covVal==="partial nudity", setCov);
+    mkRadio(cov, covName, "Full nudity", "full nudity", covVal==="full nudity", setCov);
+
+    // Emotions
+    const emoBox = document.createElement("div"); emoBox.className="checkgrid";
+    const emoSet = new Set(look.emotions||[]);
+    OPTION.emotions.forEach(tag=>mkCheck(emoBox, tag, emoSet.has(tag), (on)=>{
+      on ? emoSet.add(tag) : emoSet.delete(tag);
+      look.emotions=[...emoSet]; save(); renderOutputs();
+    }));
+
+    // Outfit categories
+    const outfitSet = new Set(look.outfit||[]);
+    function outfitGrid(title, list){
+      const g = document.createElement("div"); g.className="checkgrid";
+      list.forEach(tag=>mkCheck(g, tag, outfitSet.has(tag), (on)=>{
+        on ? outfitSet.add(tag) : outfitSet.delete(tag);
+        look.outfit=[...outfitSet]; save(); renderOutputs();
+      }));
+      const d = document.createElement("div");
+      d.innerHTML = `<label>${title}</label>`;
+      d.appendChild(g);
+      return d;
+    }
+
+    // Accessories
+    const accBox = document.createElement("div"); accBox.className="checkgrid";
+    const accSet = new Set(look.accessories||[]);
+    OPTION.accessories.forEach(tag=>mkCheck(accBox, tag, accSet.has(tag), (on)=>{
+      on ? accSet.add(tag) : accSet.delete(tag);
+      look.accessories=[...accSet]; save(); renderOutputs();
+    }));
+
+    // Action + custom
+    const action = document.createElement("input");
+    action.type="text"; action.placeholder="Action tags (comma separated) — e.g., holding a book";
+    action.value=look.action||"";
+    action.oninput=()=>{ look.action=action.value; save(); renderOutputs(); };
+
+    const custom = document.createElement("input");
+    custom.type="text"; custom.placeholder="Custom tags (comma separated)";
+    custom.value=look.custom||"";
+    custom.oninput=()=>{ look.custom=custom.value; save(); renderOutputs(); };
+
+    card.appendChild(hr()); card.appendChild(sec("Coverage", cov));
+    card.appendChild(hr()); card.appendChild(sec("Emotions (multi)", emoBox));
+    card.appendChild(hr()); card.appendChild(outfitGrid("Outfits — Tops", OPTION.outfits.tops));
+    card.appendChild(hr()); card.appendChild(outfitGrid("Outfits — Bottoms", OPTION.outfits.bottoms));
+    card.appendChild(hr()); card.appendChild(outfitGrid("Outfits — Full-body", OPTION.outfits.full));
+    card.appendChild(hr()); card.appendChild(sec("Accessories (multi)", accBox));
+    card.appendChild(hr()); card.appendChild(mkInputRow("Action", action));
+    card.appendChild(mkInputRow("Custom", custom));
+
+    host.appendChild(card);
+  });
+}
+function applyContextToAll(confirmIt){
+  const ctx = project.scenario.appearance.context;
+  if (!ctx || ctx==="(none)") return;
+  if (confirmIt){
+    const ok = confirm(`Apply context "${ctx}" outfit suggestions to ALL characters?\n\nOK = Apply\nCancel = Do nothing`);
+    if (!ok) return;
+  }
+  const preset = contextPreset(ctx);
+  ensureScenarioLooks();
+  project.scenario.appearance.looks.forEach(look=>{
+    const set = new Set(look.outfit||[]);
+    preset.forEach(t=>set.add(t));
+    look.outfit=[...set];
+    // mild defaults
+    if (!look.pose) look.pose = "standing";
+    if (!look.expression) look.expression = "slight smile";
+  });
+  save();
+  buildStep10();
+  renderOutputs();
+}
+function clearStep10(){
+  ensureScenarioLooks();
+  project.scenario.appearance.context="(none)";
+  project.scenario.appearance.location="";
+  project.scenario.appearance.color="(none)";
+  project.scenario.appearance.custom="";
+  project.scenario.appearance.looks.forEach(look=>{
+    look.pose=""; look.expression=""; look.emotions=[];
+    look.outfit=[]; look.accessories=[]; look.lighting="";
+    look.action=""; look.custom=""; look.coverage="fully clothed";
+  });
+  save();
+  buildStep10();
+  renderOutputs();
+}
+
+/* =============================
+   Step 11 (Best Path)
+============================= */
+function buildStep11(){
+  const hb = $("sc11_habits"); hb.innerHTML="";
+  project.scenario.dialogue.habits = project.scenario.dialogue.habits || {};
+  OPTION.dialogueHabits.forEach(h=> mkCheck(hb, h, !!project.scenario.dialogue.habits[h], (on)=>{
+    project.scenario.dialogue.habits[h]=on; save(); renderOutputs();
+  }));
+
+  const qt = $("sc11_qtypes"); qt.innerHTML="";
+  project.scenario.dialogue.qtypes = project.scenario.dialogue.qtypes || {};
+  OPTION.questionTypes.forEach(t=> mkCheck(qt, t, !!project.scenario.dialogue.qtypes[t], (on)=>{
+    project.scenario.dialogue.qtypes[t]=on; save(); renderOutputs();
+  }));
+
+  $("sc11_rules").value = project.scenario.dialogue.rules || "";
+  $("sc11_rules").oninput = ()=>{ project.scenario.dialogue.rules=$("sc11_rules").value; save(); renderOutputs(); };
+
+  $("sc11_addPair").onclick = ()=>{ project.scenario.dialogue.pairs.push({q:"",a:""}); save(); renderDialoguePairs(); renderOutputs(); };
+  $("sc11_clearPairs").onclick = ()=>{ project.scenario.dialogue.pairs=[]; save(); renderDialoguePairs(); renderOutputs(); };
+
+  $("sc11_generate3").onclick = ()=> generatePairs(3);
+  $("sc11_generate5").onclick = ()=> generatePairs(5);
+
+  renderDialoguePairs();
+}
+function activeHabits(){
+  return Object.entries(project.scenario.dialogue.habits||{}).filter(([k,v])=>v).map(([k])=>k);
+}
+function activeQTypes(){
+  const picked = Object.entries(project.scenario.dialogue.qtypes||{}).filter(([k,v])=>v).map(([k])=>k);
+  return picked.length ? picked : ["Small talk","Personal curiosity","Playful banter"];
+}
+function inferNickname(){
+  if (project.scenario.dialogue.habits?.["Uses a nickname for {{user}}"]){
+    return rnd(["sweetheart","trouble","love","you"]);
+  }
+  return "{{user}}";
+}
+function addActionPrefix(){
+  const habits = activeHabits();
+  const usesActions = habits.includes("Uses *actions* naturally") || habits.includes("Uses *actions* lightly");
+  if (!usesActions) return "";
+  return rnd([
+    "*They glance up, then relax a little.* ",
+    "*A small smile flickers across their face.* ",
+    "*They tilt their head, studying you.* ",
+    "*They let out a quiet laugh under their breath.* "
+  ]);
+}
+function addSensoryBit(){
+  const habits = activeHabits();
+  const sensory = habits.includes("Keeps descriptions sensory (sound/light/texture)");
+  if (!sensory) return "";
+  return rnd([
+    "The air smells faintly of coffee. ",
+    "Neon light flickers softly nearby. ",
+    "A low hum of ambient sound fills the room. ",
+    "The place feels calmer than it looks. "
+  ]);
+}
+function voiceModifiers(){
+  const habits = activeHabits();
+  const tease = habits.includes("Uses playful teasing");
+  const warm = habits.includes("Mixes confidence with warmth");
+  const casual = habits.includes("Avoids overly formal language");
+  const follow = habits.includes("Asks follow-up questions often");
+  return {tease,warm,casual,follow};
+}
+function qBankByType(type){
+  const nick = inferNickname();
+  const banks = {
+    "Small talk": [
+      {q:"“Long day?”", a:`${addActionPrefix()}${addSensoryBit()}Yeah. But it’s better now that you’re here, ${nick}.`},
+      {q:"“Do you come here often?”", a:`${addActionPrefix()}More than I admit. It’s… grounding.`},
+    ],
+    "Personal curiosity": [
+      {q:"“What are you like when nobody’s watching?”", a:`${addActionPrefix()}I’m quieter. More honest. Less performative.`},
+      {q:"“What do you actually want?”", a:`${addActionPrefix()}Something real. And someone who can handle it.`},
+    ],
+    "Playful banter": [
+      {q:"“Are you always this confident?”", a:`${addActionPrefix()}Only when I know I can get away with it. What do you think?`},
+      {q:"“Is that your attempt at flirting?”", a:`${addActionPrefix()}Maybe. Is it working?`},
+    ],
+    "Role-based / professional": [
+      {q:"“So what’s the plan?”", a:`${addActionPrefix()}Tell me what you need first. Then I’ll make it simple.`},
+      {q:"“Can you help me?”", a:`${addActionPrefix()}Yes. Start by being clear with me.`},
+    ],
+    "Emotional / vulnerable": [
+      {q:"“What scares you?”", a:`${addActionPrefix()}Being understood… and then left anyway.`},
+      {q:"“When do you feel safe?”", a:`${addActionPrefix()}When I don’t have to pretend. When I can just… be.`},
+    ],
+    "Tension / challenge": [
+      {q:"“Why are you looking at me like that?”", a:`${addActionPrefix()}Because you walked in like you’re hiding something. I’m curious.`},
+      {q:"“Are you testing me?”", a:`${addActionPrefix()}A little. Consider it an invitation to surprise me.`},
+    ],
+    "Invitation / next move": [
+      {q:"“What do you want me to do?”", a:`${addActionPrefix()}Stay. Talk to me. Let’s see where it goes.`},
+      {q:"“Where do we go from here?”", a:`${addActionPrefix()}One honest answer at a time. Start with this: why did you come?`},
+    ]
+  };
+  return banks[type] || banks["Small talk"];
+}
+function tuneAnswer(a){
+  const {tease,warm,casual,follow} = voiceModifiers();
+  let out = a;
+
+  if (tease && !out.toLowerCase().includes("careful")){
+    out += " " + rnd(["Careful—say that too confidently and I might believe you.","You’re bold. I respect it."]);
+  }
+  if (warm && !out.toLowerCase().includes("glad")){
+    out += " " + rnd(["I’m glad you’re here.","No pressure—take your time."]);
+  }
+  if (casual){
+    out = out.replace(/\bIt is\b/g, "It’s").replace(/\bI am\b/g, "I’m");
+  }
+  if (follow && !out.trim().endsWith("?")){
+    out += " " + rnd(["What about you?","And you?"]);
+  }
+  return out.replace(/\s+/g," ").trim();
+}
+function generatePairs(count){
+  const replace = confirm("Replace existing dialogue pairs?\n\nOK = Replace\nCancel = Append");
+  const types = activeQTypes();
+
+  const pairs = [];
+  while (pairs.length < count){
+    const t = rnd(types);
+    const cand = rnd(qBankByType(t));
+    const q = cand.q;
+    const a = tuneAnswer(cand.a);
+    // basic de-dupe by question text
+    if (!pairs.some(p=>p.q===q)) pairs.push({q,a});
+  }
+
+  if (replace) project.scenario.dialogue.pairs = [];
+  project.scenario.dialogue.pairs.push(...pairs);
+
+  // Optional auto-rule nudge
+  if (activeHabits().includes("Keeps replies 1–3 paragraphs") && !normalize(project.scenario.dialogue.rules).toLowerCase().includes("1–3")){
+    project.scenario.dialogue.rules = (normalize(project.scenario.dialogue.rules) ? normalize(project.scenario.dialogue.rules) + "\n" : "") + "Keep replies to 1–3 paragraphs.";
+    $("sc11_rules").value = project.scenario.dialogue.rules;
+  }
+
+  save();
+  renderDialoguePairs();
+  renderOutputs();
+}
+function renderDialoguePairs(){
+  const host = $("sc11_pairs");
+  host.innerHTML = "";
+  const pairs = project.scenario.dialogue.pairs || [];
+  if (!pairs.length){
+    const d=document.createElement("div");
+    d.className="hint";
+    d.textContent="No pairs yet. Pick habits + question types, then generate a few.";
+    host.appendChild(d);
+    return;
+  }
+  pairs.forEach((p, idx)=>{
+    const card = document.createElement("div");
+    card.className="card"; card.style.marginBottom="10px";
+    card.innerHTML = `<div class="row" style="justify-content:space-between"><h2>Pair ${idx+1}</h2><button class="btn secondary small">Remove</button></div><div class="hr"></div>`;
+    card.querySelector("button").onclick = ()=>{
+      project.scenario.dialogue.pairs.splice(idx,1);
+      save(); renderDialoguePairs(); renderOutputs();
+    };
+
+    const q = document.createElement("textarea");
+    q.placeholder="Q (from {{user}})";
+    q.value=p.q||"";
+    q.oninput=()=>{ p.q=q.value; save(); renderOutputs(); };
+
+    const a = document.createElement("textarea");
+    a.placeholder="A (from character) — include voice + optional *actions*";
+    a.value=p.a||"";
+    a.oninput=()=>{ p.a=a.value; save(); renderOutputs(); };
+
+    card.appendChild(mkInputRow("Question", q));
+    card.appendChild(mkInputRow("Answer", a));
+    host.appendChild(card);
+  });
+}
+
+/* =============================
+   Step 12 (Best Path)
+============================= */
+function buildStep12(){
+  fillSelect($("sc12_tone"), OPTION.tones);
+  fillSelect($("sc12_action"), OPTION.firstActions);
+  fillSelect($("sc12_openStyle"), OPTION.openerStyles);
+
+  const f = project.scenario.first;
+  $("sc12_tone").value = f.tone || "cozy";
+  $("sc12_pov").value = f.pov || "second";
+  $("sc12_where").value = f.where || "";
+  $("sc12_timevibe").value = f.timevibe || "";
+  $("sc12_action").value = f.action || OPTION.firstActions[0];
+  $("sc12_notice").value = f.notice || "";
+  $("sc12_openStyle").value = f.openerStyle || "friendly greeting";
+  $("sc12_hookQ").value = f.hookQ || "";
+  $("sc12_first").value = f.text || "";
+
+  // env toggles
+  const envHost = $("sc12_env"); envHost.innerHTML="";
+  f.env = f.env || {};
+  OPTION.envDetails.forEach(k=> mkCheck(envHost, k, !!f.env[k], (on)=>{
+    f.env[k]=on; save(); renderOutputs();
+  }));
+
+  ["sc12_tone","sc12_pov","sc12_where","sc12_timevibe","sc12_action","sc12_notice","sc12_openStyle","sc12_hookQ"].forEach(id=>{
+    $(id).oninput = syncFirstFromUI;
+    $(id).onchange = syncFirstFromUI;
+  });
+  $("sc12_first").oninput = ()=>{ project.scenario.first.text=$("sc12_first").value; save(); renderOutputs(); };
+
+  $("sc12_generate").onclick = generateFirstMessage;
+  $("sc12_addFlavor").onclick = addFlavor;
+  $("sc12_clear").onclick = ()=>{ project.scenario.first.text=""; $("sc12_first").value=""; save(); renderOutputs(); };
+}
+function syncFirstFromUI(){
+  const f = project.scenario.first;
+  f.tone=$("sc12_tone").value;
+  f.pov=$("sc12_pov").value;
+  f.where=$("sc12_where").value;
+  f.timevibe=$("sc12_timevibe").value;
+  f.action=$("sc12_action").value;
+  f.notice=$("sc12_notice").value;
+  f.openerStyle=$("sc12_openStyle").value;
+  f.hookQ=$("sc12_hookQ").value;
+  save();
+  renderOutputs();
+}
+function openerLine(style){
+  const nick = inferNickname();
+  const map = {
+    "friendly greeting": [
+      `Hey, ${nick}.`,
+      `Hi, ${nick}.`,
+      `Oh—hey. You made it.`
+    ],
+    "playful teasing": [
+      `Look who decided to show up.`,
+      `You always pick interesting timing, ${nick}.`,
+      `I was wondering how long you’d make me wait.`
+    ],
+    "confident challenge": [
+      `Alright, ${nick}. Impress me.`,
+      `So—are you bold, or just curious?`,
+      `Tell me what you want. Say it clearly.`
+    ],
+    "mysterious hook": [
+      `I had a feeling you’d show up.`,
+      `Something about you doesn’t fit this place.`,
+      `You’re early… or late. Hard to tell with you.`
+    ],
+    "role-based welcome": [
+      `Welcome. What can I help you with, ${nick}?`,
+      `Good to see you, ${nick}. What brings you here?`,
+      `Alright—tell me what you need.`
+    ]
+  };
+  return rnd(map[style] || map["friendly greeting"]);
+}
+function buildEnvBits(){
+  const f = project.scenario.first;
+  const chosen = Object.entries(f.env||{}).filter(([k,v])=>v).map(([k])=>k);
+  const bits = [];
+
+  if (chosen.includes("Lighting detail")){
+    bits.push(rnd([
+      "Soft light spills across the room.",
+      "Neon glow paints the edges of everything.",
+      "Morning light cuts through the window in clean lines."
+    ]));
+  }
+  if (chosen.includes("Ambient sound")){
+    bits.push(rnd([
+      "A low murmur of sound sits in the background.",
+      "You catch the faint rhythm of music somewhere nearby.",
+      "The quiet here feels intentional."
+    ]));
+  }
+  if (chosen.includes("Scent / air")){
+    bits.push(rnd([
+      "The air smells faintly of coffee and paper.",
+      "There’s a cool freshness in the air.",
+      "A hint of rain lingers near the doorway."
+    ]));
+  }
+  if (chosen.includes("Clothing detail")){
+    // pull from Step 10 (Character 1 scenario look) if available
+    ensureScenarioLooks();
+    const look = project.scenario.appearance.looks[0] || {};
+    const color = project.scenario.appearance.color;
+    const outfit = (look.outfit||[]).slice(0,2).join(", ");
+    if (outfit){
+      bits.push(`They’re dressed in ${[color!=="(none)"?color:"", outfit].filter(Boolean).join(" ")}.`);
+    } else {
+      bits.push(rnd(["Their outfit looks deliberate.","They look put-together—on purpose."]));
+    }
+  }
+  if (chosen.includes("Distance / body language")){
+    bits.push(rnd([
+      "They don’t rush—just make space for you to choose how close to get.",
+      "Their attention settles on you like they already decided you matter.",
+      "They hold eye contact a beat longer than necessary."
+    ]));
+  }
+
+  return bits.length ? bits.join(" ") : "";
+}
+function generateFirstMessage(){
+  const f = project.scenario.first;
+  const name = pickName(0);
+
+  const where = normalize(f.where) || "the room";
+  const timevibe = normalize(f.timevibe);
+  const notice = normalize(f.notice) || "looks up as you arrive";
+  const action = normalize(f.action) || "already waiting";
+
+  const pov = f.pov || "second";
+  const you = (pov==="third") ? "{{user}}" : "You";
+
+  // Use Step 10 global location/context lightly
+  const scLoc = normalize(project.scenario.appearance.location);
+  const scCtx = normalize(project.scenario.appearance.context);
+  const locPhrase = [where, timevibe].filter(Boolean).join(", ");
+  const ctxPhrase = [scCtx && scCtx!=="(none)" ? scCtx : "", scLoc].filter(Boolean).join(", ");
+
+  const env = buildEnvBits();
+  const open = openerLine(f.openerStyle || "friendly greeting");
+
+  const hookQ = normalize(f.hookQ);
+  const finalQ = hookQ ? (hookQ.endsWith("?") ? hookQ : hookQ + "?") : (activeHabits().includes("Asks follow-up questions often") ? "What brings you here today?" : "");
+
+  // Make it feel “roleplay-ready” without being overly long
+  const para1 = `*${you} step${pov==="third" ? "s" : ""} into ${locPhrase}${ctxPhrase ? ` (${ctxPhrase})` : ""}.*`;
+  const para2 = `*${name} is ${action}. ${name} ${notice}.*`;
+  const para3 = `${open}${finalQ ? " " + finalQ : ""}`;
+  const para4 = activeHabits().includes("Uses *actions* naturally") || activeHabits().includes("Uses *actions* lightly")
+    ? `*${name} shifts their attention fully to you, waiting for your answer.*`
+    : `${name} waits for your answer.`;
+
+  const draft = [para1, env ? `*${env}*` : "", para2, para3, para4].filter(Boolean).join("\n\n").trim();
+
+  $("sc12_first").value = draft;
+  project.scenario.first.text = draft;
+  save();
+  renderOutputs();
+}
+function addFlavor(){
+  const lines = [
+    "*A small pause—like they’re choosing the right words.*",
+    "*Their expression softens for half a second.*",
+    "*A subtle smile, then they rein it in.*",
+    "*You can feel their attention lock in—focused, present.*"
+  ];
+  const cur = $("sc12_first").value || "";
+  const next = (cur ? cur + "\n\n" : "") + rnd(lines);
+  $("sc12_first").value = next;
+  project.scenario.first.text = next;
+  save();
+  renderOutputs();
+}
+
+/* =============================
+   Output Builders
+============================= */
+function buildBasicAppearanceTags(c, idx){
+  const tags = [];
+  if (idx === 0) tags.push(...parseCsv(project.s1.global));
+
+  if (c.basic.genderTag) tags.push(c.basic.genderTag);
+  if (c.basic.species?.length) tags.push(...c.basic.species);
+  if (c.basic.skin) tags.push(c.basic.skin);
+  if (c.basic.body?.length) tags.push(...c.basic.body);
+  if (c.basic.hairLen) tags.push(c.basic.hairLen);
+  if (c.basic.hairColor) tags.push(c.basic.hairColor);
+  if (c.basic.hairStyleClassic) tags.push(c.basic.hairStyleClassic);
+  if (c.basic.hairStyleAlt) tags.push(c.basic.hairStyleAlt);
+  if (c.basic.eyes) tags.push(c.basic.eyes);
+  if (c.basic.glasses) tags.push("round glasses");
+  if (c.basic.extras?.length) tags.push(...c.basic.extras);
+
+  if (c.basic.tattoos?.length){
+    tags.push(...c.basic.tattoos);
+    if (c.basic.tattooPlacements?.length) tags.push(...c.basic.tattooPlacements);
+  } else if (c.basic.tattooPlacements?.length){
+    tags.push("tattoo", ...c.basic.tattooPlacements);
+  }
+
+  tags.push(...parseCsv(c.basic.tags));
+  return dedupeKeepOrder(tags);
+}
+function buildAvatarTags(c){
+  const tags = [];
+  if (c.avatar.pose) tags.push(c.avatar.pose);
+  if (c.avatar.expression) tags.push(c.avatar.expression);
+  if (c.avatar.emotions?.length) tags.push(...c.avatar.emotions);
+  if (c.avatar.outfit?.length) tags.push(...c.avatar.outfit);
+  if (c.avatar.accessories?.length) tags.push(...c.avatar.accessories);
+  if (c.avatar.location) tags.push(c.avatar.location);
+  if (c.avatar.lighting) tags.push(c.avatar.lighting);
+  tags.push(...parseCsv(c.avatar.action));
+  tags.push(...parseCsv(c.avatar.custom));
+  return dedupeKeepOrder(tags);
+}
+function buildBackgroundTags(c){
+  const tags = [];
+  tags.push(...parseCsv(c.background.where));
+  tags.push(...parseCsv(c.background.doing));
+  tags.push(...parseCsv(c.background.vibe));
+  tags.push(...parseCsv(c.background.custom));
+  return dedupeKeepOrder(tags);
+}
+function buildProfileInfo(c){
+  const name = normalize(c.name) || "This character";
+  const core = normalize(c.profile.core);
+  const arch = (c.profile.archetypes || []).slice();
+  const likes = (c.profile.likes || []).slice();
+  const dislikes = parseCsv(c.profile.dislikes);
+  const extra = normalize(c.profile.extra);
+
+  const bits = [];
+  if (arch.length) bits.push(arch.join(", "));
+  if (core) bits.push(core);
+
+  let line = `${name} is`;
+  line += bits.length ? ` ${bits.join(", ")}` : ` a character`;
+
+  if (likes.length) line += ` who loves ${likes.join(", ")}`;
+  if (dislikes.length) line += ` and dislikes ${dislikes.join(", ")}`;
+  if (extra) line += `, ${extra}`;
+  return line.trim().replace(/[.?!]+$/g,"") + ".";
+}
+function buildDescription(c, idx){
+  const name = normalize(c.name) || `Character ${idx+1}`;
+  const d = c.description;
+  const career = normalize(d.careerCustom) || normalize(d.career);
+
+  const base = buildBasicAppearanceTags(c, idx);
+  const personaParts = [];
+  if ((d.traits||[]).length) personaParts.push((d.traits||[]).join(", "));
+  if ((d.msgStyle||[]).length) personaParts.push(`messaging(${(d.msgStyle||[]).join(", ")})`);
+  if (career) personaParts.push(`career(${career})`);
+  if ((d.likes||[]).length) personaParts.push(`loves(${(d.likes||[]).join(", ")})`);
+  if ((d.dislikes||[]).length) personaParts.push(`dislikes(${(d.dislikes||[]).join(", ")})`);
+  if ((d.interests||[]).length) personaParts.push(`interests(${(d.interests||[]).join(", ")})`);
+  if ((d.goals||[]).length) personaParts.push(`goals(${(d.goals||[]).join(", ")})`);
+
+  const appearanceParts = [];
+  if (normalize(d.age)) appearanceParts.push(normalize(d.age));
+  if (base.length) appearanceParts.push(`appearance(${base.join(", ")})`);
+
+  const add = normalize(d.additional);
+  return `[${name}'s persona: ${personaParts.join(", ")}; ${name}'s appearance: ${appearanceParts.join(", ")}; Additional info: ${add}]`;
+}
+
+function buildScenarioCoverOutput(){
+  const s = project.scenario.cover;
+  const tags = [];
+  tags.push(...parseCsv(s.role));
+  tags.push(...parseCsv(s.pose));
+  tags.push(...parseCsv(s.expression));
+  tags.push(...parseCsv(s.outfit));
+  tags.push(...parseCsv(s.location));
+  tags.push(...parseCsv(s.custom));
+  return dedupeKeepOrder(tags).join(", ");
+}
+
+function buildScenarioAppearanceOutput(){
+  ensureScenarioLooks();
+  const a = project.scenario.appearance;
+  const gl = [];
+  if (a.context && a.context!=="(none)") gl.push(a.context);
+  if (a.location) gl.push(a.location);
+  if (a.color && a.color!=="(none)") gl.push(a.color);
+  gl.push(...parseCsv(a.custom));
+  const global = dedupeKeepOrder(gl);
+
+  const lines = project.chars.map((c, idx)=>{
+    const look = a.looks[idx] || {};
+    const tags = [];
+    if (a.context && a.context!=="(none)") tags.push(a.context);
+    if (look.coverage) tags.push(look.coverage);
+    if (look.pose) tags.push(look.pose);
+    if (look.expression) tags.push(look.expression);
+    if (look.emotions?.length) tags.push(...look.emotions);
+    if (look.outfit?.length) tags.push(...look.outfit);
+    if (look.accessories?.length) tags.push(...look.accessories);
+    if (a.location) tags.push(a.location);
+    if (a.color && a.color!=="(none)") tags.push(a.color);
+    if (look.lighting) tags.push(look.lighting);
+    tags.push(...parseCsv(look.action));
+    tags.push(...parseCsv(look.custom));
+    tags.push(...global.filter(x=>!tags.includes(x))); // keep globals if not already
+    const who = normalize(c.name) ? `${c.name}: ` : `Character ${idx+1}: `;
+    return who + dedupeKeepOrder(tags).join(", ");
+  });
+
+  return lines.join("\n");
+}
+
+function buildDialogueOutput(){
+  const rules = normalize(project.scenario.dialogue.rules);
+  const pairs = project.scenario.dialogue.pairs || [];
+  const out = [];
+  if (rules) out.push(`Rules:\n${rules}`);
+  if (pairs.length){
+    out.push("Pairs:");
+    pairs.forEach((p,i)=>{
+      out.push(`${i+1}) Q: ${normalize(p.q)}\n   A: ${normalize(p.a)}`);
+    });
+  }
+  return out.join("\n");
+}
+
+/* =============================
+   Outputs renderer
+============================= */
+function stepOutput(stepId){
+  switch(stepId){
+    case 1: {
+      return project.chars.map((c,idx)=> buildBasicAppearanceTags(c,idx).join(", ")).join("\n");
+    }
+    case 2: {
+      return project.chars.map((c,idx)=>{
+        const basic = buildBasicAppearanceTags(c,idx);
+        const look = buildAvatarTags(c);
+        return `Send me ${dedupeKeepOrder([...basic, ...look]).join(", ")}`;
+      }).join("\n");
+    }
+    case 3: {
+      return project.chars.map((c,idx)=>{
+        const basic = buildBasicAppearanceTags(c,idx);
+        const bg = buildBackgroundTags(c);
+        return `Show me ${dedupeKeepOrder([...basic, ...bg]).join(", ")}`;
+      }).join("\n");
+    }
+    case 4: {
+      return project.chars.map((c,idx)=> `${idx+1}) ${normalize(c.name) || "(unnamed)"}`).join("\n");
+    }
+    case 5: {
+      return project.chars.map(c=> buildProfileInfo(c)).join("\n");
+    }
+    case 6: {
+      return project.chars.map((c,idx)=> buildDescription(c,idx)).join("\n\n");
+    }
+    case 7: {
+      const s = buildScenarioCoverOutput();
+      return s ? `Send me ${s}` : "";
+    }
+    case 8: return normalize(project.scenario.title);
+    case 9: return normalize(project.scenario.teaser);
+    case 10: {
+      const s = buildScenarioAppearanceOutput();
+      return s ? `Send me ${s}` : "";
+    }
+    case 11: return buildDialogueOutput();
+    case 12: return normalize(project.scenario.first.text);
+    default: return "";
+  }
+}
+function renderOutputs(){
+  const cur = project.currentStep;
+  $("outCurrent").value = stepOutput(cur);
+
+  const all = [];
+  for (let i=1;i<=12;i++){
+    const t = STEPS.find(s=>s.id===i).title;
+    const out = stepOutput(i);
+    all.push(`=== ${t} ===\n${out || "(empty)"}\n`);
+  }
+  $("outAll").value = all.join("\n");
+}
+
+/* =============================
+   Sync scenario (steps 7-10)
+============================= */
+function syncScenarioFromUI(){
+  project.scenario.cover.location = $("sc7_location").value;
+  project.scenario.cover.pose = $("sc7_pose").value;
+  project.scenario.cover.expression = $("sc7_expression").value;
+  project.scenario.cover.outfit = $("sc7_outfit").value;
+  project.scenario.cover.role = $("sc7_role").value;
+  project.scenario.cover.custom = $("sc7_custom").value;
+
+  project.scenario.title = $("sc8_title").value;
+  project.scenario.teaser = $("sc9_teaser").value;
+
+  save();
+  renderOutputs();
+}
+
+/* =============================
+   Build all dynamic UIs
+============================= */
+function buildAllDynamic(){
+  buildStep1();
+  buildStep2();
+  buildStep3();
+  buildStep4();
+  buildStep5();
+  buildStep6();
+  buildScenarioBasics();
+  buildStep10();
+  buildStep11();
+  buildStep12();
+}
+
+/* =============================
+   Project controls
+============================= */
+function newProject(){
+  project = freshProject();
+  save();
+  buildAllDynamic();
+  updateStepper();
+}
+function exportJson(){
+  const data = JSON.stringify(project, null, 2);
+  const blob = new Blob([data], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `fams_wizard_${project.id}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+function importJson(file){
+  const reader = new FileReader();
+  reader.onload = () => {
+    try{
+      const obj = JSON.parse(reader.result);
+      if (!obj || !obj.chars) throw new Error("Invalid file");
+      project = obj;
+      ensureCharCount(project.chars.length);
+      ensureScenarioLooks();
+      save();
+      buildAllDynamic();
+      updateStepper();
+    } catch(e){
+      alert("Could not import JSON: " + e.message);
+    }
+  };
+  reader.readAsText(file);
+}
+
+/* =============================
+   Init
+============================= */
+(function init(){
+  if (!load()) project = freshProject();
+  ensureCharCount(project.chars.length);
+  ensureScenarioLooks();
+
+  buildStepper();
+  buildAllDynamic();
+  updateStepper();
+
+  $("newProjectBtn").onclick = () => { if(confirm("Start a new project? This will replace the current one (your old one is still in Export JSON if you saved it).")) newProject(); };
+  $("saveProjectBtn").onclick = () => { save(); alert("Saved locally."); };
+
+  $("exportJsonBtn").onclick = exportJson;
+  $("importJsonBtn").onclick = () => $("importFile").click();
+  $("importFile").addEventListener("change", (e)=>{
+    const f = e.target.files?.[0];
+    if (f) importJson(f);
+    e.target.value = "";
+  });
+
+  $("prevStepBtn").onclick = ()=> goToStep(project.currentStep - 1);
+  $("nextStepBtn").onclick = ()=> goToStep(project.currentStep + 1);
+
+  $("copyCurrentBtn").onclick = ()=> copyToClipboard($("outCurrent").value, $("copyToast"));
+  $("copyAllBtn").onclick = ()=> copyToClipboard($("outAll").value, $("copyToast"));
+})();
+</script>
+</body>
+</html>
